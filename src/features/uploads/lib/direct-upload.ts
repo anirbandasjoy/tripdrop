@@ -1,6 +1,7 @@
 "use client";
 
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
+import { friendlyCloudinaryError } from "@/features/uploads/lib/cloudinary-errors";
 import { trackRequest, UploadRequestError } from "@/features/uploads/lib/upload-request";
 import { ApiError, apiFetch } from "@/lib/http/api-client";
 
@@ -39,14 +40,7 @@ function postChunk(
         }
       })();
       const retryable = xhr.status >= 500 || xhr.status === 420 || xhr.status === 429;
-      reject(
-        new UploadRequestError(
-          message?.includes("format")
-            ? "This file type is not supported."
-            : (message ?? "Upload failed. Tap to retry."),
-          retryable,
-        ),
-      );
+      reject(new UploadRequestError(friendlyCloudinaryError(xhr.status, message), retryable));
     };
     xhr.onerror = () => (
       trackRequest(id, null),
