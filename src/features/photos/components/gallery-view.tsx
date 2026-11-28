@@ -43,7 +43,7 @@ export function GalleryView({ albumId, uploadHref = "/upload" }: { albumId?: str
   return (
     <>
       <GalleryToolbar filter={filter} layout={layout} lockedAlbum={Boolean(albumId)} onChange={setParams} />
-      {total !== null && total > 0 && (
+      {total !== null && total > 0 && !(filter.sort === "newest" || filter.sort === "oldest") && (
         <p className="text-muted-foreground mb-3 text-sm" aria-live="polite">
           {total.toLocaleString()} photo{total === 1 ? "" : "s"}
         </p>
@@ -51,6 +51,7 @@ export function GalleryView({ albumId, uploadHref = "/upload" }: { albumId?: str
       <GalleryResults
         query={query}
         masonry={layout === "masonry"}
+        grouped={filter.sort === "newest" || filter.sort === "oldest"}
         selection={selection}
         emptyProps={{
           filtered,

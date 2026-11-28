@@ -26,6 +26,19 @@ export function useSelection(total: number) {
       return { all: previous.all, ids };
     });
   }, []);
+  /** Select or deselect a group of photos (e.g. one day) in one tap. */
+  const setMany = useCallback((ids: string[], selected: boolean) => {
+    setState((previous) => {
+      const next = new Set(previous.ids);
+      // In "all" mode the set holds exclusions, so the meaning of add/remove flips.
+      const add = previous.all ? !selected : selected;
+      for (const id of ids) {
+        if (add) next.add(id);
+        else next.delete(id);
+      }
+      return { all: previous.all, ids: next };
+    });
+  }, []);
   const selectAll = useCallback(() => setState({ all: true, ids: new Set() }), []);
   const clear = useCallback(() => setState({ all: false, ids: new Set() }), []);
 
@@ -39,8 +52,8 @@ export function useSelection(total: number) {
   );
 
   return useMemo(
-    () => ({ count, active: count > 0, isSelected, toggle, selectAll, clear, toRequest }),
-    [count, isSelected, toggle, selectAll, clear, toRequest],
+    () => ({ count, active: count > 0, isSelected, toggle, setMany, selectAll, clear, toRequest }),
+    [count, isSelected, toggle, setMany, selectAll, clear, toRequest],
   );
 }
 

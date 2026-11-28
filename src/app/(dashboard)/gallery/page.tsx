@@ -14,9 +14,11 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title={expiring ? "Expiring soon" : "Gallery"}
         description={
-          expiring
-            ? "Photos that will be deleted within the next 24 hours."
-            : "All active photos. Tap a photo to view, long-press to select."
+          expiring ? (
+            "Photos that will be deleted within the next 24 hours."
+          ) : (
+            <span className="hidden sm:inline">All active photos and videos. Tap to view, long-press to select.</span>
+          )
         }
       />
       <GalleryView />

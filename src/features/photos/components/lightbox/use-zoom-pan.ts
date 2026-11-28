@@ -1,23 +1,15 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
-import {
-  distance,
-  DOUBLE_TAP_MS,
-  IDENTITY,
-  pinchScale,
-  swipeDirection,
-  toggleZoom,
-  type Point,
-  type Transform,
-} from "@/features/photos/components/lightbox/gesture-math";
+import * as gm from "@/features/photos/components/lightbox/gesture-math";
+import type { Point, Transform } from "@/features/photos/components/lightbox/gesture-math";
 
 /**
  * Pointer-event gestures for the viewer: pinch-to-zoom, pan while zoomed, double-tap/click
  * zoom, and horizontal swipe navigation when not zoomed.
  */
-export function useZoomPan(onSwipe: (direction: 1 | -1) => void) {
-  const [transform, setTransform] = useState<Transform>(IDENTITY);
+export function useZoomPan(onSwipe: (direction: 1 | -1) => void, onDismiss?: () => void) {
+  const [transform, setTransform] = useState<Transform>(gm.IDENTITY);
   const [gesturing, setGesturing] = useState(false);
   const pointers = useRef(new Map<number, Point>());
   const g = useRef({
@@ -40,7 +32,7 @@ export function useZoomPan(onSwipe: (direction: 1 | -1) => void) {
     });
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
-      Object.assign(g.current, { startDistance: distance(a, b), startScale: transform.scale });
+      Object.assign(g.current, { startDistance: gm.distance(a, b), startScale: transform.scale });
     }
   };
 
@@ -53,10 +45,13 @@ export function useZoomPan(onSwipe: (direction: 1 | -1) => void) {
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) state.moved = true;
     if (pointers.current.size === 2 && state.startDistance > 0) {
       const [a, b] = [...pointers.current.values()];
-      const scale = pinchScale(state.startScale, state.startDistance, distance(a, b));
+      const scale = gm.pinchScale(state.startScale, state.startDistance, gm.distance(a, b));
       setTransform((current) => ({ ...current, scale }));
     } else if (pointers.current.size === 1 && transform.scale > 1) {
       setTransform((current) => ({ ...current, x: state.origin.x + dx, y: state.origin.y + dy }));
+    } else if (pointers.current.size === 1 && onDismiss && dy > 0 && dy > Math.abs(dx)) {
+      // Pull down to close: the photo follows the finger.
+      setTransform({ scale: 1, x: 0, y: dy });
     }
   };
 
@@ -66,29 +61,30 @@ export function useZoomPan(onSwipe: (direction: 1 | -1) => void) {
     if (pointers.current.size === 0) setGesturing(false);
     const state = g.current;
     if (wasPinch) {
-      if (transform.scale <= 1.02) setTransform(IDENTITY);
+      if (transform.scale <= 1.02) setTransform(gm.IDENTITY);
       return;
     }
     const direction = state.moved
-      ? swipeDirection(event.clientX - state.start.x, event.clientY - state.start.y, transform.scale)
+      ? gm.swipeDirection(event.clientX - state.start.x, event.clientY - state.start.y, transform.scale)
       : null;
     if (direction) return onSwipe(direction);
+    if (transform.scale === 1 && transform.y > 0) {
+      if (transform.y > gm.DISMISS_PX && onDismiss) return onDismiss();
+      return setTransform(gm.IDENTITY);
+    }
     if (state.moved) return;
     const now = Date.now();
-    if (now - state.lastTap < DOUBLE_TAP_MS) {
+    if (now - state.lastTap < gm.DOUBLE_TAP_MS) {
       state.lastTap = 0;
-      setTransform(toggleZoom);
+      setTransform(gm.toggleZoom);
     } else {
       state.lastTap = now;
     }
   };
 
-  const style = {
-    transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
-    transition: gesturing ? "none" : "transform 180ms ease-out",
-  };
   return {
-    style,
+    style: gm.transformStyle(transform, gesturing),
+    dismissProgress: gm.dismissProgress(transform),
     zoomed: transform.scale > 1,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
   };

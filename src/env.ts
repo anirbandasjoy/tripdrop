@@ -28,8 +28,13 @@ const envSchema = z
     MAX_CONCURRENT_ZIPS: numberFromEnv(2),
     ALLOW_HEIC: z
       .enum(["true", "false"])
-      .default("false")
+      .default("true")
       .transform((value) => value === "true"),
+    ALLOW_VIDEO: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    MAX_VIDEO_SIZE_MB: numberFromEnv(100),
   })
   .transform((value) => ({
     ...value,

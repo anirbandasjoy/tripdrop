@@ -1,4 +1,4 @@
-import { Check, Clock3 } from "lucide-react";
+import { Check, Clock3, Play } from "lucide-react";
 import { expiryInfo } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,24 @@ export function ExpiryChip({ expiresAt }: { expiresAt: string }) {
     <span className="bg-warning-soft/95 text-foreground pointer-events-none absolute right-1 bottom-1 flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
       <Clock3 className="text-warning size-3" aria-hidden="true" />
       {expiry.label.replace("Expires in ", "")}
+    </span>
+  );
+}
+
+export function formatDuration(seconds: number | null) {
+  if (seconds === null || !Number.isFinite(seconds)) return "";
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  return `${minutes}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** Play glyph + duration so videos are recognisable at a glance in the grid. */
+export function VideoBadge({ durationSec }: { durationSec: number | null }) {
+  return (
+    <span className="pointer-events-none absolute top-1 right-1 flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+      <Play className="size-3 fill-current" aria-hidden="true" />
+      {formatDuration(durationSec)}
+      <span className="sr-only">Video</span>
     </span>
   );
 }

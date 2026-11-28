@@ -3,7 +3,7 @@
 import type { ChangeEvent } from "react";
 import { groupPickedFolder, type FileGroup } from "@/features/uploads/lib/collect-files";
 import { registerPicker } from "@/features/uploads/lib/picker-registry";
-import { acceptAttribute } from "@/features/uploads/lib/validate-files";
+import { acceptAttribute } from "@/features/uploads/lib/media-types";
 import { useUploadConfig } from "@/features/uploads/upload-config";
 
 interface UploadPickersProps {
@@ -12,7 +12,7 @@ interface UploadPickersProps {
 
 /** Native pickers: photo library (multi-select), whole folders, and the camera. */
 export function UploadPickers({ onGroups }: UploadPickersProps) {
-  const { allowHeic } = useUploadConfig();
+  const config = useUploadConfig();
   const take = (folder: boolean) => (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -26,7 +26,7 @@ export function UploadPickers({ onGroups }: UploadPickersProps) {
         ref={(node) => registerPicker("files", node)}
         type="file"
         multiple
-        accept={acceptAttribute(allowHeic)}
+        accept={acceptAttribute(config)}
         onChange={take(false)}
         {...hidden}
       />

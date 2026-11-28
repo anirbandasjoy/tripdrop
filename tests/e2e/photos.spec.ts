@@ -17,7 +17,7 @@ test("batch upload handles partial failures, then gallery, viewer, selection and
   const tray = page.getByRole("region", { name: "Uploads" });
   await expect(tray.getByText("1 upload failed")).toBeVisible({ timeout: 30_000 });
   await expect(tray.getByText(/3 of 4 uploaded/)).toBeVisible();
-  await expect(tray.getByText(/not a supported image/)).toBeVisible();
+  await expect(tray.getByText(/not a supported (image|photo)/)).toBeVisible();
   await expect(tray.getByRole("button", { name: "Retry not-an-image.jpg" })).toHaveCount(0);
   await tray.getByRole("button", { name: "Close uploads" }).click();
   await expect(tray).toHaveCount(0);

@@ -5,6 +5,8 @@ import type { UploadLimits } from "@/features/uploads/lib/validate-files";
 
 export interface UploadConfig extends UploadLimits {
   concurrency: number;
+  /** True when files go straight from the browser to Cloudinary. */
+  directUpload: boolean;
 }
 
 const UploadConfigContext = createContext<UploadConfig | null>(null);

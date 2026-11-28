@@ -1,55 +1,40 @@
 import { fileTypeFromBuffer } from "file-type";
+import {
+  classifyFormat,
+  formatFromFilename,
+  type ClassifiedMedia,
+  type MediaPolicy,
+} from "@/features/uploads/lib/media-types";
 import { AppError } from "@/lib/errors/app-error";
 
-export interface DetectedImage {
-  format: string;
-  mimeType: string;
-}
-
-const BASE_FORMATS: Record<string, string> = {
-  jpg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  gif: "image/gif",
-  avif: "image/avif",
-};
-
-const EXTENSION_TO_FORMAT: Record<string, string> = {
-  jpg: "jpg",
-  jpeg: "jpg",
-  jfif: "jpg",
-  png: "png",
-  webp: "webp",
-  gif: "gif",
-  avif: "avif",
-  heic: "heic",
-  heif: "heic",
-};
+export type DetectedImage = ClassifiedMedia;
 
 export const SIGNATURE_BYTES = 4100;
 
+const CONTAINER_ALIASES: Record<string, string> = { heif: "heic", qt: "mov", m4v: "m4v" };
+
+/** Same container family (e.g. an iPhone .MOV is reported as mov or mp4 depending on brand). */
+const compatible = (claimed: string, actual: string) =>
+  claimed === actual || (["mp4", "mov", "m4v"].includes(claimed) && ["mp4", "mov", "m4v"].includes(actual));
+
 /**
- * Detects the real image format from file content (magic bytes) and verifies it agrees with
- * the filename extension. SVG, executables and anything unrecognised are rejected.
+ * Detects the real format from file content (magic bytes) and verifies it agrees with the filename
+ * extension. SVG, executables and anything unrecognised are rejected.
  */
-export async function detectImage(head: Uint8Array, filename: string, allowHeic: boolean): Promise<DetectedImage> {
+export async function detectImage(head: Uint8Array, filename: string, policy: MediaPolicy): Promise<DetectedImage> {
   const detected = await fileTypeFromBuffer(head);
-  const allowed: Record<string, string> = allowHeic ? { ...BASE_FORMATS, heic: "image/heic" } : BASE_FORMATS;
-  const format = detected?.ext === "heif" ? "heic" : detected?.ext;
-  if (!format || !allowed[format]) {
+  const actual = detected ? (CONTAINER_ALIASES[detected.ext] ?? detected.ext) : undefined;
+  const media = actual ? classifyFormat(actual, policy) : null;
+  if (!actual || !media) {
     const message =
-      format === "heic"
-        ? "HEIC/HEIF photos are not supported yet. Please export them as JPEG."
-        : "This file is not a supported image (JPEG, PNG, WebP, GIF or AVIF).";
+      actual === "heic"
+        ? "HEIC/HEIF photos are not enabled on this server."
+        : "This file is not a supported photo or video.";
     throw new AppError("UNSUPPORTED_MEDIA_TYPE", message);
   }
-  const extension = filename.toLowerCase().split(".").pop() ?? "";
-  const claimed = EXTENSION_TO_FORMAT[extension];
-  if (claimed && claimed !== format) {
+  const claimed = filename.includes(".") ? formatFromFilename(filename) : actual;
+  if (!compatible(claimed, actual)) {
     throw new AppError("UNSUPPORTED_MEDIA_TYPE", "The file extension does not match its actual content.");
   }
-  if (!claimed && filename.includes(".")) {
-    throw new AppError("UNSUPPORTED_MEDIA_TYPE", "This file type is not supported.");
-  }
-  return { format, mimeType: allowed[format] };
+  return media;
 }

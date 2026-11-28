@@ -2,7 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { uploadFile, UploadRequestError } from "@/features/uploads/lib/upload-request";
+import { uploadFile } from "@/features/uploads/lib/upload-file";
+import { UploadRequestError } from "@/features/uploads/lib/upload-request";
 import { useUploadStore } from "@/features/uploads/store/upload-store";
 
 const REFRESH_EVERY_MS = 1500;
@@ -11,7 +12,7 @@ const REFRESH_EVERY_MS = 1500;
  * Drains the upload queue with bounded concurrency. Every photo is an independent request,
  * so one failure never affects the rest. The gallery refreshes live as photos land.
  */
-export function useUploadRunner(concurrency: number) {
+export function useUploadRunner(concurrency: number, direct: boolean) {
   const queryClient = useQueryClient();
   const items = useUploadStore((state) => state.items);
   const lastRefresh = useRef(0);
@@ -36,7 +37,7 @@ export function useUploadRunner(concurrency: number) {
     for (const item of next) {
       update(item.id, { status: "uploading", progress: 0, error: null, startedAt: Date.now() });
       let reported = 0;
-      uploadFile(item.id, item.file, item.albumId, (ratio) => {
+      uploadFile(direct, item.id, item.file, item.albumId, (ratio) => {
         if (ratio - reported < 0.01 && ratio < 1) return;
         reported = ratio;
         update(item.id, { progress: ratio });
@@ -53,5 +54,5 @@ export function useUploadRunner(concurrency: number) {
           if (!cancelled) setPanel("open");
         });
     }
-  }, [items, concurrency, queryClient]);
+  }, [items, concurrency, direct, queryClient]);
 }

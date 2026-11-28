@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LightboxNav } from "@/features/photos/components/lightbox/lightbox-nav";
+import { LightboxVideo } from "@/features/photos/components/lightbox/lightbox-video";
 import { LightboxImage } from "@/features/photos/components/lightbox/lightbox-image";
 import { LightboxToolbar } from "@/features/photos/components/lightbox/lightbox-toolbar";
 import { PhotoDetails } from "@/features/photos/components/lightbox/photo-details";
@@ -69,7 +70,11 @@ export default function Lightbox({ photos, photo, onNavigate, onClose, onNearEnd
             canDelete={canDeletePhoto(me, photo)}
           />
           <div className="relative flex min-h-0 flex-1">
-            <LightboxImage key={photo.id} photo={photo} onSwipe={go} />
+            {photo.mediaType === "video" ? (
+              <LightboxVideo photo={photo} />
+            ) : (
+              <LightboxImage key={photo.id} photo={photo} onSwipe={go} onDismiss={onClose} />
+            )}
             <LightboxNav hasPrev={hasPrev} hasNext={hasNext} onGo={go} />
             {showDetails && (
               <aside

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useRef } from "react";
-import { ExpiryChip, SelectToggle } from "@/features/photos/components/photo-card-overlays";
+import { ExpiryChip, SelectToggle, VideoBadge } from "@/features/photos/components/photo-card-overlays";
 import { previewUrl } from "@/features/photos/lib/photo-api";
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ function PhotoCardBase({ photo, masonry, selected, selecting, onOpen, onToggle }
   return (
     <div
       className={cn(
-        "group bg-muted relative overflow-hidden rounded-md sm:rounded-lg",
+        "group bg-muted relative overflow-hidden rounded-none sm:rounded-lg",
         masonry ? "mb-1.5 break-inside-avoid sm:mb-2" : "aspect-square",
       )}
     >
@@ -77,6 +77,7 @@ function PhotoCardBase({ photo, masonry, selected, selecting, onOpen, onToggle }
         onToggle={() => onToggle(photo.id)}
       />
       <ExpiryChip expiresAt={photo.expiresAt} />
+      {photo.mediaType === "video" && <VideoBadge durationSec={photo.durationSec} />}
     </div>
   );
 }

@@ -4,6 +4,12 @@ import type { PhotoDto } from "@/features/photos/types/photo-dto";
 
 const inflight = new Map<string, XMLHttpRequest>();
 
+/** Tracks the active request for an upload so Cancel can abort it (any transport). */
+export function trackRequest(id: string, xhr: XMLHttpRequest | null) {
+  if (xhr) inflight.set(id, xhr);
+  else inflight.delete(id);
+}
+
 export class UploadRequestError extends Error {
   constructor(
     message: string,
@@ -18,7 +24,7 @@ export class UploadRequestError extends Error {
  * Sends one file as the raw request body (streamed by the browser, never base64 or
  * re-encoded) and reports progress. XHR is used because fetch has no upload progress.
  */
-export function uploadFile(id: string, file: File, albumId: string | null, onProgress: (ratio: number) => void) {
+export function uploadViaServer(id: string, file: File, albumId: string | null, onProgress: (ratio: number) => void) {
   return new Promise<PhotoDto>((resolve, reject) => {
     const params = new URLSearchParams({ filename: file.name });
     if (albumId) params.set("albumId", albumId);

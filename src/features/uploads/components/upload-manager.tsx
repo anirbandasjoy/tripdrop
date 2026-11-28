@@ -13,10 +13,10 @@ import { useUploadConfig } from "@/features/uploads/upload-config";
 
 /** Everything upload-related that must live for the whole session, mounted once in the shell. */
 export function UploadManager() {
-  const { concurrency } = useUploadConfig();
+  const { concurrency, directUpload } = useUploadConfig();
   const target = useUploadTarget();
   const enqueue = useEnqueueUploads();
-  useUploadRunner(concurrency);
+  useUploadRunner(concurrency, directUpload);
   useLeaveWarning();
   const onGroups = useCallback(
     (groups: FileGroup[]) => void enqueue(groups, target.albumId),

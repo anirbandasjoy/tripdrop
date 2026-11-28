@@ -26,7 +26,7 @@ export async function reserveUpload(input: ReservationInput): Promise<PhotoDoc> 
     storageProvider: input.provider,
     storageAssetId: null,
     storagePublicId: `${input.folder}/${input.photoId}`,
-    resourceType: "image",
+    resourceType: input.detected.kind,
     deliveryType: input.provider === "cloudinary" ? "authenticated" : "local",
     originalFilename: input.filename,
     mimeType: input.detected.mimeType,

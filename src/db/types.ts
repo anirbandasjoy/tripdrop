@@ -15,6 +15,8 @@ export interface PhotoDoc {
   format: string;
   width: number;
   height: number;
+  /** Videos only. */
+  durationSec?: number | null;
   sizeBytes: number;
   checksum: string | null;
   status: PhotoStatus;

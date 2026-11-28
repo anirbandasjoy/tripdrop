@@ -1,36 +1,36 @@
 import { pipeline } from "node:stream/promises";
 import type { UploadApiResponse } from "cloudinary";
 import { getCloudinary, isRetryableCloudinaryError } from "@/lib/storage/cloudinary-client";
+import { DELIVERY_TYPE, originalUrl, playbackUrl, previewUrl } from "@/lib/storage/cloudinary-urls";
 import { fetchUpstream } from "@/lib/storage/fetch-upstream";
 import { StorageError, type StorageProvider, type StorageRef } from "@/lib/storage/types";
 
-const DELIVERY_TYPE = "authenticated";
-const RESOURCE_TYPE = "image";
-const SIGNED_URL_TTL_SECONDS = 120;
+const resourceType = (ref: Pick<StorageRef, "resourceType">) => (ref.resourceType === "video" ? "video" : "image");
 
 export function createCloudinaryProvider(): StorageProvider {
   return {
     name: "cloudinary",
+    /** Server-side streamed upload (used for images when not uploading directly from the browser). */
     async uploadOriginal({ publicId, folder, body }) {
       const cloudinary = getCloudinary();
-      let result: UploadApiResponse | undefined;
-      const upload = new Promise<UploadApiResponse>((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          {
-            public_id: `${folder}/${publicId}`,
-            asset_folder: folder,
-            type: DELIVERY_TYPE,
-            resource_type: RESOURCE_TYPE,
-            overwrite: false,
-            unique_filename: false,
-            use_filename: false,
-          },
-          (error, response) => (error || !response ? reject(error ?? new Error("Empty response")) : resolve(response)),
-        );
-        pipeline(body, stream).catch(reject);
-      });
+      let result: UploadApiResponse;
       try {
-        result = await upload;
+        result = await new Promise<UploadApiResponse>((resolve, reject) => {
+          const stream = cloudinary.uploader.upload_stream(
+            {
+              public_id: `${folder}/${publicId}`,
+              asset_folder: folder,
+              type: DELIVERY_TYPE,
+              resource_type: "auto",
+              overwrite: false,
+              unique_filename: false,
+              use_filename: false,
+            },
+            (error, response) =>
+              error || !response ? reject(error ?? new Error("Empty response")) : resolve(response),
+          );
+          pipeline(body, stream).catch(reject);
+        });
       } catch (error) {
         throw new StorageError("Cloudinary upload failed", isRetryableCloudinaryError(error));
       }
@@ -45,28 +45,13 @@ export function createCloudinaryProvider(): StorageProvider {
         bytes: result.bytes,
       };
     },
-    async openOriginal(ref, signal) {
-      const url = getCloudinary().utils.private_download_url(ref.storagePublicId, ref.format, {
-        resource_type: RESOURCE_TYPE,
-        type: DELIVERY_TYPE,
-        expires_at: Math.floor(Date.now() / 1000) + SIGNED_URL_TTL_SECONDS,
-      });
-      return fetchUpstream(url, null, signal);
-    },
-    async openPreview(ref, width, accept, signal) {
-      const url = getCloudinary().url(ref.storagePublicId, {
-        type: DELIVERY_TYPE,
-        resource_type: RESOURCE_TYPE,
-        sign_url: true,
-        secure: true,
-        transformation: [{ width, crop: "limit", quality: "auto", fetch_format: "auto" }],
-      });
-      return fetchUpstream(url, accept, signal);
-    },
-    async deleteAsset(ref: Omit<StorageRef, "format">) {
+    openOriginal: (ref, signal) => fetchUpstream(originalUrl(ref), { signal }),
+    openPreview: (ref, width, accept, signal) => fetchUpstream(previewUrl(ref, width), { accept, signal }),
+    openPlayback: (ref, range, signal) => fetchUpstream(playbackUrl(ref), { range, signal }),
+    async deleteAsset(ref) {
       try {
         const response: unknown = await getCloudinary().uploader.destroy(ref.storagePublicId, {
-          resource_type: RESOURCE_TYPE,
+          resource_type: resourceType(ref),
           type: DELIVERY_TYPE,
           invalidate: true,
         });

@@ -1,7 +1,6 @@
-import { MS_PER_DAY } from "@/config/app";
-import { photosCollection } from "@/db/collections";
 import { getEnv } from "@/env";
 import { toPhotoDto } from "@/features/photos/types/photo-dto";
+import { activateReservation } from "@/features/uploads/services/upload-activation";
 import { detectImage, SIGNATURE_BYTES } from "@/features/uploads/services/file-signature";
 import { failReservation, reserveUpload } from "@/features/uploads/services/upload-reservation";
 import { meterUpload, readHead } from "@/features/uploads/services/upload-stream";
@@ -27,7 +26,7 @@ export async function uploadPhoto(input: UploadInput) {
   const reader = input.body.getReader();
   const head = await readHead(reader, SIGNATURE_BYTES);
   if (head.byteLength === 0) throw new AppError("VALIDATION_FAILED", "The file is empty.");
-  const detected = await detectImage(head, filename, env.ALLOW_HEIC);
+  const detected = await detectImage(head, filename, { allowHeic: env.ALLOW_HEIC, allowVideo: env.ALLOW_VIDEO });
   const storage = getStorage();
   const photoId = newId();
   const folder = `${env.CLOUDINARY_ROOT_FOLDER}/albums/${input.albumId ?? "unsorted"}`;
@@ -40,32 +39,26 @@ export async function uploadPhoto(input: UploadInput) {
     actorId: input.actorId,
     provider: storage.name,
   });
-  const metered = meterUpload(head, reader, env.MAX_UPLOAD_SIZE_MB * 1024 * 1024);
+  const maxMb = detected.kind === "video" ? env.MAX_VIDEO_SIZE_MB : env.MAX_UPLOAD_SIZE_MB;
+  const metered = meterUpload(head, reader, maxMb * 1024 * 1024);
   try {
-    const stored = await storage.uploadOriginal({ publicId: photoId, folder, body: metered.stream });
+    const stored = await storage.uploadOriginal({
+      publicId: photoId,
+      folder,
+      body: metered.stream,
+      kind: detected.kind,
+    });
     const { bytes, checksum } = metered.result();
     if (stored.bytes !== bytes) throw new AppError("STORAGE_UNAVAILABLE", "Upload verification failed. Please retry.");
-    const uploadedAt = new Date();
-    const activated = await photosCollection().findOneAndUpdate(
-      { _id: photoId, status: "PENDING" },
-      {
-        $set: {
-          status: "ACTIVE",
-          storageAssetId: stored.assetId,
-          storagePublicId: stored.publicId,
-          deliveryType: stored.deliveryType,
-          width: stored.width,
-          height: stored.height,
-          sizeBytes: bytes,
-          checksum,
-          uploadedAt,
-          expiresAt: new Date(uploadedAt.getTime() + env.PHOTO_RETENTION_DAYS * MS_PER_DAY),
-          updatedAt: uploadedAt,
-        },
-      },
-      { returnDocument: "after" },
-    );
-    if (!activated) throw new AppError("CONFLICT", "Upload was cancelled.");
+    const activated = await activateReservation(photoId, {
+      storageAssetId: stored.assetId,
+      storagePublicId: stored.publicId,
+      deliveryType: stored.deliveryType,
+      width: stored.width,
+      height: stored.height,
+      sizeBytes: bytes,
+      checksum,
+    });
     return toPhotoDto(activated);
   } catch (error) {
     const cause = metered.failure() ?? (error instanceof AppError ? error : null);

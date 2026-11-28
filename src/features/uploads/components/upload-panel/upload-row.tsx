@@ -25,7 +25,7 @@ export function UploadRow({ item }: { item: UploadItem }) {
   const failed = item.status === "failed" || item.status === "cancelled";
   const content = (
     <>
-      <UploadThumb src={item.previewUrl} dimmed={failed} />
+      <UploadThumb src={item.previewUrl} dimmed={failed} video={item.file.type.startsWith("video/")} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{item.file.name}</span>
         <span className={cn("block truncate text-xs", failed ? "text-destructive" : "text-muted-foreground")}>

@@ -15,7 +15,9 @@ describe("getEnv", () => {
     expect(env.MAX_UPLOAD_SIZE_MB).toBe(20);
     expect(env.PHOTO_RETENTION_DAYS).toBe(7);
     expect(env.UPLOAD_CONCURRENCY).toBe(3);
-    expect(env.ALLOW_HEIC).toBe(false);
+    expect(env.ALLOW_HEIC).toBe(true);
+    expect(env.ALLOW_VIDEO).toBe(true);
+    expect(env.MAX_VIDEO_SIZE_MB).toBe(100);
   });
 
   it("fails early on missing secrets", () => {

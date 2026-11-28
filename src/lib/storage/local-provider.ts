@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { getEnv } from "@/env";
+import { openRange } from "@/lib/storage/local-range";
 import { StorageError, type StorageProvider, type StorageRef } from "@/lib/storage/types";
 
 /**
@@ -30,18 +31,21 @@ export function createLocalProvider(): StorageProvider {
 
   return {
     name: "local",
-    async uploadOriginal({ publicId, folder, body }) {
+    async uploadOriginal({ publicId, folder, body, kind }) {
       const storagePublicId = `${folder}/${publicId}`;
       const file = resolveAsset(storagePublicId);
       await mkdir(path.dirname(file), { recursive: true });
       try {
         await pipeline(body, createWriteStream(file, { flags: "wx" }));
-        const [info, size] = await Promise.all([stat(file), imageSizeFromFile(file)]);
+        const [info, size] = await Promise.all([
+          stat(file),
+          imageSizeFromFile(file).catch(() => ({ width: 0, height: 0, orientation: 1 })),
+        ]);
         const rotated = (size.orientation ?? 1) >= 5;
         return {
           assetId: null,
           publicId: storagePublicId,
-          resourceType: "image",
+          resourceType: kind ?? "image",
           deliveryType: "local",
           width: rotated ? size.height : size.width,
           height: rotated ? size.width : size.height,
@@ -54,6 +58,7 @@ export function createLocalProvider(): StorageProvider {
     },
     openOriginal: (ref) => open(ref),
     openPreview: (ref) => open(ref),
+    openPlayback: (ref, range) => openRange(resolveAsset(ref.storagePublicId), range),
     async deleteAsset(ref) {
       await rm(resolveAsset(ref.storagePublicId), { force: true });
     },

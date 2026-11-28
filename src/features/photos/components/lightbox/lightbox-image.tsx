@@ -9,17 +9,19 @@ import type { PhotoDto } from "@/features/photos/types/photo-dto";
 interface LightboxImageProps {
   photo: PhotoDto;
   onSwipe: (direction: 1 | -1) => void;
+  onDismiss?: () => void;
 }
 
-export function LightboxImage({ photo, onSwipe }: LightboxImageProps) {
+export function LightboxImage({ photo, onSwipe, onDismiss }: LightboxImageProps) {
   // Rendered with key={photo.id}, so zoom and loading state reset naturally per photo.
-  const { style, handlers } = useZoomPan(onSwipe);
+  const { style, handlers, dismissProgress } = useZoomPan(onSwipe, onDismiss);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
   return (
     <div
       className="relative flex size-full touch-none items-center justify-center overflow-hidden select-none"
+      style={{ opacity: 1 - dismissProgress * 0.6 }}
       {...handlers}
     >
       {!loaded && !failed && (

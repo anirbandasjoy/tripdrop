@@ -13,7 +13,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     concurrency: env.UPLOAD_CONCURRENCY,
     maxSizeMb: env.MAX_UPLOAD_SIZE_MB,
     maxBatch: env.MAX_BATCH_UPLOAD_COUNT,
+    maxVideoSizeMb: env.MAX_VIDEO_SIZE_MB,
     allowHeic: env.ALLOW_HEIC,
+    allowVideo: env.ALLOW_VIDEO,
+    directUpload: env.STORAGE_DRIVER === "cloudinary",
   };
   return (
     <AppShell

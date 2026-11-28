@@ -1,6 +1,7 @@
 "use client";
 
 import { useCurrentUser } from "@/features/auth/current-user";
+import { formatDuration } from "@/features/photos/components/photo-card-overlays";
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
 import { expiryInfo, formatBytes, formatDateTime } from "@/lib/utils/format";
 
@@ -13,6 +14,9 @@ export function PhotoDetails({ photo }: { photo: PhotoDto }) {
     { label: "Uploaded by", value: photo.uploadedBy === me.userId ? "You" : photo.uploaderName || "Member" },
     { label: "Dimensions", value: photo.width ? `${photo.width} × ${photo.height}` : "Unknown" },
     { label: "File size", value: formatBytes(photo.sizeBytes) },
+    ...(photo.mediaType === "video"
+      ? [{ label: "Length", value: formatDuration(photo.durationSec) || "Unknown" }]
+      : []),
     { label: "Format", value: photo.format.toUpperCase() },
     { label: "Uploaded", value: formatDateTime(photo.uploadedAt) },
     { label: "Expires", value: formatDateTime(photo.expiresAt) },
