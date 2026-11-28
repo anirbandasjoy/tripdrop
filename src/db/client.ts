@@ -19,10 +19,14 @@ function createClient(): MongoClient {
     if (globalRef.__tripdropMongo === client) globalRef.__tripdropMongo = undefined;
     await originalClose(force);
   };
-  client.once("close", () => {
+  // The driver closes its topology by itself when the first connection attempt fails (e.g. Atlas
+  // unreachable). Drop such a client so the next request reconnects instead of failing forever.
+  const forget = () => {
     const globalRef = globalThis as MongoGlobal;
     if (globalRef.__tripdropMongo === client) globalRef.__tripdropMongo = undefined;
-  });
+  };
+  client.once("close", forget);
+  client.once("topologyClosed", forget);
   // On Vercel, releases idle connections before the function is suspended. No-op elsewhere.
   attachDatabasePool(client);
   return client;
