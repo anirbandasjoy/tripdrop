@@ -1,0 +1,28 @@
+# Production stack for MongoDB Atlas + Cloudinary (no local database container).
+#   docker compose -f docker-compose.atlas.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.atlas.yml --env-file .env.prod --profile tools run --rm tools pnpm db:migrate
+#   docker compose -f docker-compose.atlas.yml --env-file .env.prod --profile tools run --rm tools pnpm admin:seed
+name: tripdrop
+
+services:
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    env_file: .env.prod
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  cron:
+    build: { context: docker/cron }
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      CLEANUP_INTERVAL_MINUTES: ${CLEANUP_INTERVAL_MINUTES:-5}
+      CLEANUP_TARGET_URL: http://app:3000
+    depends_on:
+      app: { condition: service_healthy }
+
+  tools:
+    build: { context: ., target: tools }
+    profiles: ["tools"]
+    env_file: .env.prod

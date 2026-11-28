@@ -1,0 +1,22 @@
+name: Photo cleanup (every 5 minutes)
+
+# Vercel Hobby cron is daily-only, so this scheduler calls the protected cleanup endpoint instead.
+# Requires repository secrets APP_URL (https://your-app) and CRON_SECRET.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    if: ${{ vars.CLEANUP_ENABLED != 'false' }}
+    steps:
+      - name: Call cleanup endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$APP_URL" || { echo "APP_URL secret not set"; exit 1; }
+          curl --fail-with-body -sS --max-time 120 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/cleanup"

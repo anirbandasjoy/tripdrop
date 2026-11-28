@@ -178,3 +178,9 @@ timing-safe cron secret · redacted structured logs · service worker that never
 - `pnpm audit --prod` reports one moderate advisory (`minimatch`, via `archiver → readdir-glob`). It is only
   reachable through `archiver.glob()`, which TripDrop never calls (entries are appended from streams).
   Re-check when archiver ships an updated dependency.
+
+## Production with MongoDB Atlas
+
+Put real values in `.env.prod` (gitignored; template: `.env.production.example`), then use
+`docker-compose.atlas.yml` (commands are in its header). In Atlas → Network Access, allow your server's IP.
+Set `BETTER_AUTH_URL` to the real HTTPS domain before the first deploy (cookies and passkeys depend on it).
