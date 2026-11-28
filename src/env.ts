@@ -17,6 +17,9 @@ const envSchema = z
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
     CLOUDINARY_ROOT_FOLDER: z.string().default("tripdrop"),
+    /** Optional: enables "Forgot password?" emails via Resend (https://resend.com). */
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
     CRON_SECRET: z.string().min(32, "CRON_SECRET must be at least 32 characters"),
     MAX_UPLOAD_SIZE_MB: numberFromEnv(20),
     MAX_BATCH_UPLOAD_COUNT: numberFromEnv(100),

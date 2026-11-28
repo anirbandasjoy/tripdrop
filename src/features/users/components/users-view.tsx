@@ -5,7 +5,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { MemberRowsSkeleton } from "@/components/skeletons/photo-skeletons";
 import { useCurrentUser } from "@/features/auth/current-user";
 import { AddUserPanel } from "@/features/users/components/add-user-panel";
 import { UserDialogs, type UserDialog } from "@/features/users/components/user-dialogs";
@@ -38,11 +38,7 @@ export function UsersView() {
         }
       />
       {users.isPending ? (
-        <div className="space-y-2">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-16 rounded-xl" />
-          ))}
-        </div>
+        <MemberRowsSkeleton />
       ) : users.isError ? (
         <EmptyState
           icon={Users}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DeletePhotosDialog } from "@/features/photos/components/delete-photos-dialog";
 import { GalleryResults } from "@/features/photos/components/gallery-results";
 import { GalleryToolbar } from "@/features/photos/components/gallery-toolbar";
-import { PhotoGridSkeleton } from "@/features/photos/components/photo-grid";
+import { PhotoTilesSkeleton } from "@/components/skeletons/photo-skeletons";
 import { SelectionBar } from "@/features/photos/components/selection-bar";
 import { useGalleryData } from "@/features/photos/hooks/use-gallery-data";
 import { useGalleryFilters } from "@/features/photos/hooks/use-gallery-filters";
@@ -64,7 +64,7 @@ export function GalleryView({ albumId, uploadHref = "/upload" }: { albumId?: str
       <div ref={sentinel} aria-hidden="true" className="h-px" />
       {query.isFetchingNextPage && (
         <div className="mt-2">
-          <PhotoGridSkeleton count={6} />
+          <PhotoTilesSkeleton count={6} />
         </div>
       )}
       <SelectionBar

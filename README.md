@@ -21,6 +21,11 @@ signs the member out everywhere immediately. Removing a member keeps their photo
 (shown as "Removed user"). Rules live in `src/features/auth/permissions.ts` and are enforced on the
 server; the UI only hides actions you can't perform.
 
+**Forgot password:** "Forgot password?" on the sign-in page emails a single-use link (valid 30 minutes,
+rate-limited, same answer whether or not the email exists). Setting a new password signs the person out
+everywhere else. Needs `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend); without
+them the page tells members to ask the organiser, who can always reset a password from People.
+
 **Passkeys:** every account can add one under Settings → Passkeys, then use "Sign in with a passkey"
 (or the browser's autofill) with Face ID, a fingerprint or a screen lock. Passkeys are bound to the
 domain in `BETTER_AUTH_URL`, so set it to the real HTTPS domain in production.

@@ -1,6 +1,5 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { PhotoCard } from "@/features/photos/components/photo-card";
 import { DayHeader } from "@/features/photos/components/photo-day-section";
 import type { SelectionApi } from "@/features/photos/hooks/use-selection";
@@ -49,15 +48,5 @@ export function PhotoGrid({ photos, masonry, grouped = false, selection, onOpen 
         </li>
       ))}
     </ul>
-  );
-}
-
-export function PhotoGridSkeleton({ count = 18 }: { count?: number }) {
-  return (
-    <div className={GRID} aria-busy="true" aria-label="Loading photos">
-      {Array.from({ length: count }, (_, index) => (
-        <Skeleton key={index} className="aspect-square rounded-none sm:rounded-lg" />
-      ))}
-    </div>
   );
 }

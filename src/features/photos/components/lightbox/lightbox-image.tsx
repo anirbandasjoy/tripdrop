@@ -1,9 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useZoomPan } from "@/features/photos/components/lightbox/use-zoom-pan";
 import { previewUrl } from "@/features/photos/lib/photo-api";
+import { cn } from "@/lib/utils";
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
 
 interface LightboxImageProps {
@@ -25,7 +25,18 @@ export function LightboxImage({ photo, onSwipe, onDismiss }: LightboxImageProps)
       {...handlers}
     >
       {!loaded && !failed && (
-        <Loader2 className="absolute size-8 animate-spin text-white/70" aria-label="Loading photo" />
+        // Progressive load: a small, blurred preview appears instantly, then the sharp image fades in.
+        // eslint-disable-next-line @next/next/no-img-element -- authenticated preview proxy
+        <img
+          src={previewUrl(photo.id, 320)}
+          alt=""
+          aria-hidden="true"
+          className="absolute max-h-full max-w-full scale-105 object-contain blur-xl"
+          style={{
+            aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : undefined,
+            width: "100%",
+          }}
+        />
       )}
       {failed && (
         <p className="absolute px-6 text-center text-sm text-white/80">
@@ -44,7 +55,10 @@ export function LightboxImage({ photo, onSwipe, onDismiss }: LightboxImageProps)
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
         style={style}
-        className="max-h-full max-w-full object-contain will-change-transform"
+        className={cn(
+          "max-h-full max-w-full object-contain transition-opacity duration-300 will-change-transform",
+          loaded ? "opacity-100" : "opacity-0",
+        )}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useRef } from "react";
+import { memo, useRef, useState } from "react";
 import { ExpiryChip, SelectToggle, VideoBadge } from "@/features/photos/components/photo-card-overlays";
 import { previewUrl } from "@/features/photos/lib/photo-api";
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
@@ -20,6 +20,7 @@ const LONG_PRESS_MS = 450;
 function PhotoCardBase({ photo, masonry, selected, selecting, onOpen, onToggle }: PhotoCardProps) {
   const timer = useRef<number | null>(null);
   const longPressed = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   const startPress = () => {
     longPressed.current = false;
     timer.current = window.setTimeout(() => {
@@ -38,6 +39,7 @@ function PhotoCardBase({ photo, masonry, selected, selecting, onOpen, onToggle }
     <div
       className={cn(
         "group bg-muted relative overflow-hidden rounded-none sm:rounded-lg",
+        !loaded && "skeleton-shimmer",
         masonry ? "mb-1.5 break-inside-avoid sm:mb-2" : "aspect-square",
       )}
     >
@@ -62,10 +64,13 @@ function PhotoCardBase({ photo, masonry, selected, selecting, onOpen, onToggle }
           width={photo.width || undefined}
           height={photo.height || undefined}
           loading="lazy"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
           decoding="async"
           draggable={false}
           className={cn(
-            "size-full object-cover transition-transform duration-200",
+            "size-full object-cover transition-[transform,opacity] duration-300",
+            loaded ? "opacity-100" : "opacity-0",
             selected && "scale-[0.92] rounded-md",
           )}
         />

@@ -5,6 +5,7 @@ import { Laptop, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth/client";
 import { formatDateTime } from "@/lib/utils/format";
 
@@ -70,7 +71,16 @@ export function SessionsCard({ currentSessionId }: { currentSessionId: string })
             </li>
           );
         })}
-        {sessions.isPending && <li className="text-muted-foreground px-3 py-2.5 text-sm">Loading sessions…</li>}
+        {sessions.isPending &&
+          [0, 1].map((index) => (
+            <li key={index} className="flex items-center gap-3 px-3 py-2.5">
+              <Skeleton className="size-4 rounded" />
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-44" />
+              </div>
+            </li>
+          ))}
       </ul>
       <Button variant="outline" onClick={revokeOthers} disabled={pending || (sessions.data?.length ?? 0) < 2}>
         Sign out other devices

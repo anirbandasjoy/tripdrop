@@ -4,8 +4,11 @@ import { APP_NAME } from "@/config/app";
 import { getDb, getMongoClient, lazyMongo } from "@/db/client";
 import { getEnv } from "@/env";
 import { buildAuthPlugins } from "@/lib/auth/plugins";
+import { resetPasswordEmail } from "@/lib/email/reset-password-email";
+import { sendEmail } from "@/lib/email/send-email";
 
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
+const RESET_TOKEN_MINUTES = 30;
 
 /** Shared Better Auth configuration used by the app and the bootstrap CLI. */
 export function buildAuthOptions(mode: { allowSignUp: boolean }) {
@@ -25,6 +28,11 @@ export function buildAuthOptions(mode: { allowSignUp: boolean }) {
       minPasswordLength: 12,
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
+      // Always answers the same way whether or not the email exists (no account enumeration).
+      sendResetPassword: async ({ user, url }) => {
+        await sendEmail(resetPasswordEmail({ to: user.email, name: user.name, url, minutes: RESET_TOKEN_MINUTES }));
+      },
     },
     session: { expiresIn: SESSION_SECONDS, updateAge: 60 * 60 * 24 },
     rateLimit: {
@@ -38,6 +46,8 @@ export function buildAuthOptions(mode: { allowSignUp: boolean }) {
         "/two-factor/verify-backup-code": { window: 60, max: 5 },
         "/change-password": { window: 60, max: 5 },
         "/passkey/verify-authentication": { window: 60, max: 10 },
+        "/request-password-reset": { window: 60, max: 3 },
+        "/reset-password": { window: 60, max: 5 },
       },
     },
     advanced: {

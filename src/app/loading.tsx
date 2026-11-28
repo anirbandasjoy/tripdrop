@@ -1,14 +1,11 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandMark } from "@/components/shared/brand-mark";
 
+/** App-level fallback (sign-in screens, redirects): calm brand mark instead of a fake layout. */
 export default function Loading() {
   return (
-    <div className="space-y-4 p-6" aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-24 rounded-xl" />
-        ))}
-      </div>
+    <div role="status" aria-busy="true" className="flex min-h-dvh items-center justify-center">
+      <span className="sr-only">Loading TripDrop</span>
+      <BrandMark className="size-12 animate-pulse" />
     </div>
   );
 }

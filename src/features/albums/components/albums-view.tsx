@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { useDebouncedValue } from "@/components/shared/use-debounced-value";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AlbumCardsSkeleton } from "@/components/skeletons/photo-skeletons";
 import { AlbumCard } from "@/features/albums/components/album-card";
 import { AlbumFormDialog } from "@/features/albums/components/album-form-dialog";
 import { useAlbums } from "@/features/albums/hooks/use-albums";
@@ -50,11 +50,7 @@ export function AlbumsView() {
         />
       </div>
       {query.isPending ? (
-        <div className={GRID}>
-          {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="aspect-[4/3] rounded-xl" />
-          ))}
-        </div>
+        <AlbumCardsSkeleton />
       ) : query.isError ? (
         <EmptyState
           icon={FolderHeart}
