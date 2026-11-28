@@ -9,7 +9,7 @@
     "lint": "eslint . && pnpm check:lines",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check:lines": "tsx scripts/check-file-length.ts",
     "db:generate": "echo 'MongoDB has no schema generation step: add a migration in src/db/migrations and register it in src/db/migrations/index.ts'",
     "db:migrate": "node --env-file-if-exists=.env --conditions=react-server --import tsx scripts/db-migrate.ts",
