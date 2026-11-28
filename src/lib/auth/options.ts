@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APP_NAME } from "@/config/app";
-import { getDb, getMongoClient } from "@/db/client";
+import { getDb, getMongoClient, lazyMongo } from "@/db/client";
 import { getEnv } from "@/env";
 import { buildAuthPlugins } from "@/lib/auth/plugins";
 
@@ -18,7 +18,7 @@ export function buildAuthOptions(mode: { allowSignUp: boolean }) {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [new URL(env.BETTER_AUTH_URL).origin, ...trustedOrigins],
-    database: mongodbAdapter(getDb(), { client: getMongoClient() }),
+    database: mongodbAdapter(lazyMongo(getDb), { client: lazyMongo(getMongoClient) }),
     emailAndPassword: {
       enabled: true,
       disableSignUp: !mode.allowSignUp,
