@@ -18,6 +18,15 @@ test("logout clears the session and sensitive state; protected pages redirect", 
       Object.keys(localStorage).filter((key) => !key.startsWith("tripdrop.sidebar") && key !== "theme"),
     ),
   ).toEqual([]);
+  const leftovers = await page.evaluate(async () => ({
+    caches: "caches" in window ? (await caches.keys()).length : 0,
+    storage: localStorage.length + sessionStorage.length,
+  }));
+  expect(leftovers).toEqual({ caches: 0, storage: 0 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login/);
   await page.goto("/gallery");
   await expect(page).toHaveURL(/\/login$/);
+  const clear = await page.request.post("/api/session/clear", { headers: { origin: "http://localhost:3000" } });
+  expect(clear.headers()["clear-site-data"]).toBe('"cache", "storage"');
 });

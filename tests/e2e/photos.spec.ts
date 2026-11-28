@@ -43,7 +43,7 @@ test("batch upload handles partial failures, then gallery, viewer, selection and
   await page.getByRole("button", { name: /Select all 3/ }).click();
   await expect(page.getByText("3 selected")).toBeVisible();
   const zip = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download selected as ZIP" }).click();
+  await page.getByRole("button", { name: "Download selected" }).click();
   expect((await zip).suggestedFilename()).toMatch(/^tripdrop-photos-\d{4}-\d{2}-\d{2}\.zip$/);
   await page.getByRole("button", { name: "Clear selection" }).click();
   await expect(page.getByText("selected")).toHaveCount(0);

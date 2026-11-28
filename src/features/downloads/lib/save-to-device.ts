@@ -5,8 +5,37 @@ import type { PhotoDto } from "@/features/photos/types/photo-dto";
 export const MOBILE_SAVE_MAX_PHOTOS = 60;
 export const MOBILE_SAVE_MAX_BYTES = 400 * 1024 * 1024;
 
-/** Touch devices get the save-to-gallery flow instead of ZIP archives. */
-export const prefersDeviceSave = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+export type DeviceSaveMode = "ios-share" | "native-download";
+
+/**
+ * How a phone/tablet gets originals into its photo library:
+ * - iPhone/iPad: only the share sheet ("Save Image") writes to Photos; downloads go to Files.
+ * - Android: a normal download lands in Downloads, which Gallery/Google Photos show automatically
+ *   (the Android share sheet has no "save to gallery" target).
+ * Desktop returns null and keeps ZIP / direct downloads.
+ */
+export function deviceSaveMode(): DeviceSaveMode | null {
+  if (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches) return null;
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return ios ? "ios-share" : "native-download";
+}
+
+export const prefersDeviceSave = () => deviceSaveMode() !== null;
+
+/** Hands each original to the browser's download manager, one after another. */
+export async function nativeDownloadAll(ids: string[], onEach: (done: number) => void) {
+  for (const [index, id] of ids.entries()) {
+    const link = document.createElement("a");
+    link.href = `/api/downloads/${id}`;
+    link.download = "";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    onEach(index + 1);
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+  }
+}
 
 /** Web Share Level 2: lets iOS/Android save image files straight into Photos/Gallery. */
 export function canShareFiles(files: File[]) {

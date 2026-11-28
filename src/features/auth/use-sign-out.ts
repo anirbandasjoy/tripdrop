@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { clearDeviceData } from "@/features/auth/clear-device-data";
 import { authClient } from "@/lib/auth/client";
 import { markSigningOut } from "@/lib/http/api-client";
 import { abortAllUploads } from "@/features/uploads/lib/upload-request";
@@ -25,6 +26,7 @@ export function useSignOut() {
       toast.error("Could not sign out. Please try again.");
       return;
     }
+    await clearDeviceData();
     // Full page load: guarantees no private data or in-memory state survives the session.
     window.location.replace("/login");
   }, [queryClient]);

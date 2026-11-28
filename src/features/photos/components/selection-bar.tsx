@@ -35,7 +35,7 @@ export function SelectionBar({ selection, total, zipPending, onDownload, onDelet
           <span className="sm:hidden">All</span>
         </Button>
       )}
-      <Button variant="secondary" onClick={onDownload} disabled={zipPending} aria-label="Download selected as ZIP">
+      <Button variant="secondary" onClick={onDownload} disabled={zipPending} aria-label="Download selected">
         {zipPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
         <span className="hidden sm:inline">Download</span>
       </Button>

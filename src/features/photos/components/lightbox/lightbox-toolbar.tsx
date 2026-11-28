@@ -4,11 +4,8 @@ import { Download, Expand, Info, Shrink, Trash2, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { RefObject } from "react";
 import { useBrowserValue, useIsClient } from "@/components/shared/use-client-state";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { downloadOriginal } from "@/features/downloads/lib/client-download";
-import { prefersDeviceSave } from "@/features/downloads/lib/save-to-device";
-import { useSaveStore } from "@/features/downloads/store/save-store";
+import { saveSinglePhoto } from "@/features/downloads/lib/save-single";
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
 import { expiryInfo } from "@/lib/utils/format";
 
@@ -40,11 +37,7 @@ export function LightboxToolbar(props: ToolbarProps) {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void rootRef.current?.requestFullscreen().catch(() => undefined);
   };
-  const download = () => {
-    if (prefersDeviceSave()) return useSaveStore.getState().open({ ids: [photo.id] }, photo.filename);
-    downloadOriginal(photo.id);
-    toast("Original download started", { description: "Check your browser's downloads." });
-  };
+  const download = () => saveSinglePhoto(photo);
   const expiry = expiryInfo(photo.expiresAt);
 
   return (

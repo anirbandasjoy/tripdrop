@@ -31,6 +31,19 @@ export function SaveStatus({ state, shareable }: { state: SaveState; shareable: 
       </div>
     );
   }
+  if (state.phase === "ready-download") {
+    return (
+      <div className="bg-accent/60 rounded-xl p-4 text-sm">
+        <p className="font-medium">
+          Ready — {plural(state.ids.length, "photo")}, {formatBytes(state.total)}
+        </p>
+        <p className="text-muted-foreground mt-1">
+          They save to your phone&apos;s <b>Download</b> folder and show up in Gallery and Google Photos. If Chrome asks
+          to allow multiple downloads, tap <b>Allow</b>.
+        </p>
+      </div>
+    );
+  }
   const count = state.files.length;
   const hint = !shareable
     ? "Each photo downloads separately and appears in your Downloads and Gallery."

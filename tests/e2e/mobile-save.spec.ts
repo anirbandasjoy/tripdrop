@@ -31,8 +31,8 @@ test("on phones, downloads go straight to the gallery via the share sheet (no ZI
   await page.getByRole("dialog").getByRole("button", { name: "Download original" }).click();
   const panel = page.getByRole("dialog", { name: "Save to your phone" });
   await expect(panel.getByText(/Save Image/)).toBeVisible({ timeout: 20_000 });
-  await panel.getByRole("button", { name: "Save 1 photo to gallery" }).click();
-  await expect(page.getByText("Saved — check your Photos or Gallery app")).toBeVisible();
+  await panel.getByRole("button", { name: "Save 1 photo to Photos" }).click();
+  await expect(page.getByText("Saved — open the Photos app")).toBeVisible();
 
   const shared = await page.evaluate(
     () => (window as unknown as { __shared: { name: string; size: number; type: string }[] }).__shared,

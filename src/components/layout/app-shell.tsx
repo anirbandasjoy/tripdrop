@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { BrandLockup } from "@/components/shared/brand-mark";
+import { useRevalidateOnRestore } from "@/features/auth/use-revalidate-on-restore";
 import { CurrentUserProvider, type CurrentUser } from "@/features/auth/current-user";
 import { SaveToGalleryPanel } from "@/features/downloads/components/save-to-gallery-panel";
 import { UploadManager } from "@/features/uploads/components/upload-manager";
@@ -17,6 +18,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, user, uploadConfig }: AppShellProps) {
+  useRevalidateOnRestore();
   const initial = (user.name || user.email).charAt(0).toUpperCase();
   return (
     <CurrentUserProvider value={user}>
