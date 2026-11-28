@@ -1,12 +1,14 @@
 import path from "node:path";
 import { statSync } from "node:fs";
 import { devices, expect, test } from "@playwright/test";
+import { emulateInstalledApp } from "./standalone";
 
 const fixture = (name: string) => path.resolve("tests/e2e/fixtures", name);
 
 test.use({ ...devices["iPhone 13"], defaultBrowserType: "chromium" });
 
 test("on phones, downloads go straight to the gallery via the share sheet (no ZIP)", async ({ page }) => {
+  await emulateInstalledApp(page);
   // Headless Chromium has no share sheet: record what would be shared instead.
   await page.addInitScript(() => {
     const shared: { name: string; size: number; type: string }[] = [];
