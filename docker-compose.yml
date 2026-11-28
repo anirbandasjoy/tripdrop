@@ -1,0 +1,68 @@
+# Production stack for Docker / Dokploy: app + MongoDB (single-node replica set) + cron.
+# Photos live in Cloudinary; MongoDB data lives in a named volume. Nothing persists in the app container.
+name: tripdrop
+
+services:
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
+    ports:
+      - "127.0.0.1:3000:3000" # expose via the reverse proxy (Dokploy/Traefik), not directly
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  cron:
+    build: { context: docker/cron }
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      CLEANUP_INTERVAL_MINUTES: ${CLEANUP_INTERVAL_MINUTES:-5}
+      CLEANUP_TARGET_URL: http://app:3000
+    depends_on:
+      app: { condition: service_healthy }
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ ! -f /data/configdb/keyfile ]; then head -c 756 /dev/urandom | base64 > /data/configdb/keyfile; fi
+        chmod 400 /data/configdb/keyfile && chown 999:999 /data/configdb/keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /data/configdb/keyfile
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
+          --eval "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+
+  # One-off tasks: docker compose --profile tools run --rm tools pnpm admin:seed
+  tools:
+    build: { context: ., target: tools }
+    profiles: ["tools"]
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
+    depends_on:
+      mongo: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  mongo-config:
