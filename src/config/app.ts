@@ -1,0 +1,9 @@
+export const APP_NAME = "TripDrop";
+export const APP_TAGLINE = "Capture. Share. Remember.";
+export const SUPER_ADMIN_ROLE = "SUPER_ADMIN";
+export const USER_ROLE = "USER";
+export type AppRole = typeof SUPER_ADMIN_ROLE | typeof USER_ROLE;
+export const PREVIEW_WIDTHS = [320, 640, 1280, 2048] as const;
+export const PHOTOS_PAGE_SIZE = 48;
+export const EXPIRING_SOON_MS = 24 * 60 * 60 * 1000;
+export const MS_PER_DAY = 24 * 60 * 60 * 1000;
