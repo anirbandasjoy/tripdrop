@@ -7,7 +7,7 @@ import { route } from "@/lib/http/route";
 import { idSchema } from "@/lib/utils/ids";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 900;
+export const maxDuration = 300;
 
 export const GET = route<{ id: string }>(async (request, params) => {
   const admin = await requireUser(request);

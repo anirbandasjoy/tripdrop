@@ -145,7 +145,7 @@ and cleanup jobs live in the `mongo-data` volume and survive restarts.
 - Request body limit ≥ `MAX_UPLOAD_SIZE_MB` (+1 MB) on `/api/uploads`, for example nginx `client_max_body_size 25m`.
   Traefik has no default limit.
 - Disable response buffering for downloads (the app sends `X-Accel-Buffering: no`). Allow long timeouts
-  (≥ 15 min) for `/api/downloads/batch` and `/api/albums/*/download`, and ≥ 5 min for uploads.
+  (≥ 15 min on self-hosting; Vercel Hobby caps at 5 min) for `/api/downloads/batch` and `/api/albums/*/download`, and ≥ 5 min for uploads.
 - Forward `X-Forwarded-For`; it is used for rate limiting.
 
 ### Backups

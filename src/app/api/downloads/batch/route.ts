@@ -6,7 +6,7 @@ import { AppError } from "@/lib/errors/app-error";
 import { readJson, route } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 900;
+export const maxDuration = 300;
 
 /** Accepts JSON or a native form post (field `selection`) so browsers can download natively. */
 async function readSelection(request: Request) {
