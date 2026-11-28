@@ -4,7 +4,7 @@ These rules are mandatory for every human or AI agent modifying this repository.
 
 ## Project overview
 
-TripDrop (“Capture. Share. Remember.”) is a private, single-administrator app for temporary trip/event
+TripDrop (“Capture. Share. Remember.”) is a private, invite-only app (super admin + members) for temporary trip/event
 photos. Photos are uploaded in original quality, organised into albums, downloaded individually or as
 ZIPs, and **deleted automatically 7 days after upload**.
 

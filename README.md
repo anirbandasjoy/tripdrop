@@ -1,10 +1,74 @@
-# TripDrop
+<p align="center">
+  <img src="docs/assets/banner.png" alt="TripDrop — Capture. Share. Remember." width="100%" />
+</p>
 
-**Capture. Share. Remember.** A private, temporary photo manager for tours, trips and group events.
-Photos are uploaded in original quality, organised into albums, previewed in a mobile-first gallery,
-downloaded individually or as ZIP archives, and **deleted automatically 7 days after upload**.
+<p align="center">
+  <a href="https://github.com/anirbandasjoy/tripdrop/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/anirbandasjoy/tripdrop/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-4f46e5.svg" /></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" />
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" />
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-5a0fc8?logo=pwa" />
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-22c55e.svg" /></a>
+</p>
 
-## Roles
+<p align="center">
+  <b>Private, temporary photo &amp; video sharing for trips and group events.</b><br/>
+  Original quality in, original quality out — and everything disappears automatically after 7 days.
+</p>
+
+<p align="center">
+  <a href="https://tripdrop.joydas.dev"><b>tripdrop.joydas.dev</b></a> (invite-only) ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="docs/DEPLOYMENT.md">Deploy</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+---
+
+## ✨ Why TripDrop
+
+After a trip, everyone's photos are scattered across phones and chat apps that **compress them**.
+TripDrop gives your group one private place to drop the originals for a week — then it cleans up after itself.
+
+- 📸 **Original quality, always** — byte-for-byte originals (SHA-256 recorded); previews are separate.
+- 🎬 **Photos & videos** — iPhone HEIC, JPEG/PNG/WebP/AVIF/GIF, MP4/MOV/WebM with seekable playback.
+- ⏳ **Auto-deletes after 7 days** — enforced on every read, then purged from storage by a cleanup job.
+- 📱 **Installable app** — phones and tablets install it to the home screen; desktop uses the website.
+- 💾 **Saves straight to your gallery** — Photos (iPhone share sheet) or Gallery (Android download), no ZIPs.
+- 🗂️ **Drive-style uploads** — drop files or whole folders anywhere, folders become albums, live upload tray.
+- 👥 **Private by design** — invite-only members, super-admin controls, passkeys, 2FA, no public sign-up.
+- 🗓️ **Feels like a photos app** — date-grouped gallery, pinch-zoom viewer, pull-down to close, skeletons.
+
+## 📷 Screenshots
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/mobile-gallery.png" alt="Album on a phone" /></td>
+    <td width="25%"><img src="docs/screenshots/mobile-viewer.png" alt="Photo viewer" /></td>
+    <td width="25%"><img src="docs/screenshots/mobile-upload.png" alt="Upload screen" /></td>
+    <td width="25%"><img src="docs/screenshots/mobile-install.png" alt="Install the app on a phone" /></td>
+  </tr>
+  <tr align="center">
+    <td>Albums</td><td>Viewer</td><td>Upload</td><td>Install on phone</td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/desktop-gallery.png" alt="Desktop album view" />
+<img src="docs/screenshots/desktop-dashboard.png" alt="Desktop dashboard" />
+
+## 🧱 Tech stack
+
+| Layer   | Choice                                                                                    |
+| ------- | ----------------------------------------------------------------------------------------- |
+| App     | Next.js 16 (App Router, Server Components, Route Handlers), React 19, TypeScript strict   |
+| UI      | Tailwind CSS 4, shadcn/ui (drawers on phones, sheets on desktop), Lucide, Sonner          |
+| Data    | MongoDB (official driver, versioned index migrations) · TanStack Query on the client      |
+| Auth    | Better Auth — email/password, passkeys, TOTP 2FA, admin roles, password reset (Resend)    |
+| Media   | Cloudinary (authenticated delivery) with signed direct browser uploads; local disk in dev |
+| Quality | Vitest (unit + integration), Playwright (e2e on desktop, iPhone and Android profiles)     |
+| Ops     | Vercel or Docker/Dokploy, GitHub Actions (CI, GHCR images, 5-minute cleanup)              |
+
+## 🔐 Roles
 
 |                                                                    | Super admin      | Member                                |
 | ------------------------------------------------------------------ | ---------------- | ------------------------------------- |
@@ -35,142 +99,53 @@ untouched originals and opens the system share sheet. Choose "Save N Images" (iP
 Google Photos (Android) and they land straight in the photo library, with no ZIP to unpack. Up to 60
 photos (400 MB) at a time; a ZIP is still offered as a fallback. Desktop keeps streamed ZIPs.
 
-## Stack
+## 🚀 Quick start
 
-Next.js 16 (App Router, standalone output) · TypeScript strict · MongoDB 7 (official driver) · Better Auth
-(MongoDB adapter, TOTP 2FA) · Cloudinary (authenticated delivery) · Tailwind CSS 4 + shadcn/ui · TanStack
-Query · React Hook Form + Zod · Sonner · Archiver (streaming ZIP) · Vitest · Playwright · pnpm · Docker.
-
-> The original brief specified PostgreSQL + Drizzle; this build uses **MongoDB** as requested. Indexes are
-> managed as versioned migrations in `src/db/migrations`, so `pnpm db:generate` only prints guidance.
-
-## Architecture
-
-```
-Browser ──► src/proxy.ts (per-request CSP nonce, pages only)
-        ──► Route Handler ─► requireAdmin ─► Zod ─► service ─► repository (MongoDB)
-                                                         └──► StorageProvider (Cloudinary | local-dev)
-cron container ──► POST /api/cron/cleanup (Bearer CRON_SECRET) ─► expire → reconcile → delete assets
-```
-
-- **Uploads** stream the raw file body (`XMLHttpRequest`, 3 in parallel). The server sniffs magic bytes,
-  writes a durable `PENDING` reservation, then streams to storage while hashing (SHA-256) and enforcing the
-  size limit. Failures mark the record `FAILED` and queue a compensating deletion.
-- **Originals** are never transformed. Downloads use Cloudinary's authenticated, untransformed private
-  download API, proxied through the app. Previews are separate signed, transformed URLs (`w_…, q_auto,
-f_auto`), also proxied, so no Cloudinary URL reaches the browser.
-- **Expiry** is enforced at read time (`status = ACTIVE AND expiresAt > now`) on every query, preview and
-  download. The cleanup job only performs the physical deletion: atomic job claims, exponential back-off
-  (1 min → 6 h), orphan reconciliation, minimal tombstones and audit entries.
-- **ZIPs** are streamed in STORE mode, one entry at a time. Duplicate names become `name (1).jpg`, and any
-  upstream failure aborts the stream so you never get a silently truncated archive.
-
-## Local development
-
-Requirements: Node 24+, pnpm 10, and a MongoDB 7 **replica set** (a single node is fine).
+Requirements: Node 24+, pnpm 10, MongoDB 7 running as a replica set.
 
 ```bash
+git clone https://github.com/anirbandasjoy/tripdrop.git && cd tripdrop
 pnpm install
-cp .env.example .env          # set BETTER_AUTH_SECRET, CRON_SECRET, SUPER_ADMIN_*; STORAGE_DRIVER=local is OK for dev
-mongod --dbpath ./.mongo --replSet rs0 --fork --logpath ./.mongo/log   # once: mongosh --eval 'rs.initiate()'
+cp .env.example .env    # set BETTER_AUTH_SECRET, CRON_SECRET and SUPER_ADMIN_* (storage defaults to local disk)
 pnpm db:migrate
-pnpm admin:seed
-pnpm dev                      # http://localhost:3000
+pnpm admin:seed         # creates the first super admin from SUPER_ADMIN_* (idempotent)
+pnpm dev                # http://localhost:3000
 ```
 
-Storage is chosen automatically: **local disk (`.storage/`) in development, Cloudinary in production**.
-`.env` already contains dummy `CLOUDINARY_*` values (`your-...`), so paste your real keys there or into
-`.env.production.example` (which has every production variable with placeholder values). Production
-refuses to start with placeholder or missing Cloudinary keys, and refuses `STORAGE_DRIVER=local`.
+In development, originals are stored under `.storage/` — no Cloudinary account needed.
+Production uses Cloudinary automatically; see **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for Vercel,
+Docker/Dokploy, custom domains, Atlas and email setup.
 
-### Administrator bootstrap
+## 🛠️ Scripts
 
-`pnpm admin:seed` is idempotent. It reads `SUPER_ADMIN_NAME/EMAIL/PASSWORD` and creates the user through
-Better Auth in an isolated process (password hashed by Better Auth, role `SUPER_ADMIN`, its bootstrap
-session removed). It refuses to create a second super admin. The running app has sign-up disabled
-(`disableSignUp` plus `/sign-up/email` disabled path), and there is no admin-creation endpoint.
-**Remove `SUPER_ADMIN_PASSWORD` from the environment after seeding.**
+| Command                                                        | Purpose                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `pnpm dev` / `build` / `start`                                 | Develop, build, run                                                |
+| `pnpm check`                                                   | Typecheck + lint + 100-line file rule + format check + unit tests  |
+| `pnpm test:integration`                                        | Integration tests against a throwaway MongoDB database             |
+| `pnpm test:e2e`                                                | Playwright end-to-end tests (desktop, iPhone and Android profiles) |
+| `pnpm db:migrate` · `pnpm admin:seed` · `pnpm cleanup:expired` | Operations                                                         |
 
-## Scripts
+## 🛡️ Security
 
-| Command                        | Purpose                                                       |
-| ------------------------------ | ------------------------------------------------------------- |
-| `pnpm dev` / `build` / `start` | Develop, build and run                                        |
-| `pnpm lint`                    | ESLint + 100-line file-length architecture check              |
-| `pnpm format` / `format:check` | Prettier                                                      |
-| `pnpm typecheck`               | `tsc --noEmit`                                                |
-| `pnpm db:migrate`              | Apply MongoDB index migrations                                |
-| `pnpm db:studio`               | Open `mongosh` on `MONGODB_URI`                               |
-| `pnpm admin:seed`              | Create the super administrator (idempotent)                   |
-| `pnpm cleanup:expired`         | Run one cleanup pass directly                                 |
-| `pnpm test`                    | Unit tests                                                    |
-| `pnpm test:integration`        | Integration tests (throwaway MongoDB database + temp storage) |
-| `pnpm test:e2e`                | Playwright end-to-end tests (needs a seeded dev server)       |
-| `pnpm check`                   | typecheck + lint + format check + unit tests                  |
-| `pnpm audit:deps`              | Production dependency vulnerability audit                     |
+Server-side authorization on every page and API route · invite-only accounts · passkeys and TOTP 2FA ·
+rate-limited sign-in and password reset · same-origin CSRF checks · nonce-based CSP · magic-byte upload
+validation and signed single-asset Cloudinary uploads · private, non-cacheable media responses ·
+expiry enforced at read time · logout wipes device data (`Clear-Site-Data`) · redacted logs.
+Found a vulnerability? Please read **[SECURITY.md](SECURITY.md)**.
 
-## Cloudinary setup
+## 🗺️ Project structure
 
-1. Use a dedicated product environment for TripDrop. Copy the cloud name, API key and secret into `.env`.
-2. Do not create unsigned upload presets. TripDrop only performs signed, server-side uploads, and stores
-   every asset with the `authenticated` delivery type, so neither originals nor derived previews are
-   reachable through public URLs.
-3. Upload presets: do not add incoming transformations to the default upload behaviour. TripDrop passes
-   none, and originals must stay untouched.
-4. **Backups:** Cloudinary's automatic backup keeps deleted assets recoverable for its retention period.
-   To honour the 7-day deletion promise, **disable automatic backup** for this environment, or document
-   your backup retention as part of your privacy policy.
-5. HEIC/HEIF: `ALLOW_HEIC=false` by default. Enable it only after confirming with the optional Cloudinary
-   integration test that originals round-trip byte-for-byte and previews render.
-
-## Deployment (Docker / Dokploy)
-
-`docker-compose.yml` defines:
-
-- `app`: the Next.js standalone server, non-root, with a health check.
-- `mongo`: MongoDB 7, single-node replica set with auth and a keyfile, on persistent volumes.
-- `cron`: Alpine + curl, which calls the cleanup endpoint every `CLEANUP_INTERVAL_MINUTES`.
-- `tools`: a profile for one-off jobs.
-
-```bash
-cp .env.example .env          # production values: STORAGE_DRIVER=cloudinary, BETTER_AUTH_URL=https://your.domain
-docker compose up -d --build
-docker compose --profile tools run --rm tools pnpm db:migrate
-docker compose --profile tools run --rm tools pnpm admin:seed    # then remove SUPER_ADMIN_PASSWORD from .env
+```
+src/
+  app/            routes only (pages, layouts, API route handlers)
+  features/       auth · photos · albums · uploads · downloads · retention · users · settings …
+  lib/            auth, storage (Cloudinary / local), security, http, email, logger
+  components/     layout shell, shared UI, skeletons, PWA install screen, shadcn/ui primitives
+tests/            unit · integration · e2e
 ```
 
-**Dokploy:** create a _Compose_ application pointing at this repository, paste the `.env` contents into
-Environment, add your domain to the `app` service on port 3000 (Traefik terminates HTTPS), deploy, and
-run the two `tools` commands from the Dokploy terminal. No photos are stored in containers. MongoDB data
-and cleanup jobs live in the `mongo-data` volume and survive restarts.
-
-### Reverse proxy requirements
-
-- HTTPS only. `BETTER_AUTH_URL` must equal the public origin, because it drives secure cookies and CSRF origin checks.
-- Request body limit ≥ `MAX_UPLOAD_SIZE_MB` (+1 MB) on `/api/uploads`, for example nginx `client_max_body_size 25m`.
-  Traefik has no default limit.
-- Disable response buffering for downloads (the app sends `X-Accel-Buffering: no`). Allow long timeouts
-  (≥ 15 min on self-hosting; Vercel Hobby caps at 5 min) for `/api/downloads/batch` and `/api/albums/*/download`, and ≥ 5 min for uploads.
-- Forward `X-Forwarded-For`; it is used for rate limiting.
-
-### Backups
-
-```bash
-docker compose exec mongo sh -c 'mongodump -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --db tripdrop --archive' > tripdrop-$(date +%F).archive
-docker compose exec -T mongo sh -c 'mongorestore -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --drop --archive' < tripdrop-YYYY-MM-DD.archive
-```
-
-Database backups contain metadata only (no image binaries). Keep backup retention short, in line with the
-7-day policy.
-
-## Security summary
-
-Server-side admin checks on every page, API and media route · Better Auth DB sessions in HTTP-only,
-SameSite=Lax, Secure (prod) cookies · login/2FA/password rate limits · public sign-up disabled · optional
-TOTP 2FA with backup codes · same-origin CSRF checks on all mutations · nonce-based CSP, HSTS, XFO DENY,
-nosniff, COOP/CORP · Zod validation · magic-byte file validation (SVG/executables rejected) · filename and
-ZIP-entry sanitisation · Cloudinary host allow-list (SSRF) · `private, no-store` on protected responses ·
-timing-safe cron secret · redacted structured logs · service worker that never caches private content.
+Conventions for contributors (and AI agents) live in **[AGENTS.md](AGENTS.md)**.
 
 ## Known limitations
 
@@ -184,8 +159,11 @@ timing-safe cron secret · redacted structured logs · service worker that never
   reachable through `archiver.glob()`, which TripDrop never calls (entries are appended from streams).
   Re-check when archiver ships an updated dependency.
 
-## Production with MongoDB Atlas
+## 🤝 Contributing
 
-Put real values in `.env.prod` (gitignored; template: `.env.production.example`), then use
-`docker-compose.atlas.yml` (commands are in its header). In Atlas → Network Access, allow your server's IP.
-Set `BETTER_AUTH_URL` to the real HTTPS domain before the first deploy (cookies and passkeys depend on it).
+Issues and pull requests are welcome — start with **[CONTRIBUTING.md](CONTRIBUTING.md)** and please follow the
+**[Code of Conduct](CODE_OF_CONDUCT.md)**.
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Joy Das

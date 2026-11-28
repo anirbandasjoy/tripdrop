@@ -2,6 +2,27 @@
   "name": "tripdrop",
   "version": "0.1.0",
   "private": true,
+  "description": "Private, temporary photo & video sharing for trips and group events \u2014 original quality, auto-deletes after 7 days.",
+  "license": "MIT",
+  "author": "Joy Das",
+  "homepage": "https://tripdrop.joydas.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anirbandasjoy/tripdrop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/anirbandasjoy/tripdrop/issues"
+  },
+  "keywords": [
+    "photo-sharing",
+    "nextjs",
+    "pwa",
+    "mongodb",
+    "cloudinary",
+    "better-auth",
+    "passkeys",
+    "travel"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
