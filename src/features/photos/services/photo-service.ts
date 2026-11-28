@@ -14,9 +14,9 @@ import { MAX_SELECTION, type GalleryQuery, type Selection } from "@/features/pho
 import { toPhotoDto, type PhotoPage } from "@/features/photos/types/photo-dto";
 import { enqueueCleanup } from "@/features/retention/cleanup-queue";
 import { processDueJobs } from "@/features/retention/cleanup-worker";
+import { runAfterResponse } from "@/features/retention/run-after-response";
 import { getUserNames } from "@/features/users/repositories/user-directory";
 import { AppError, expired, notFound } from "@/lib/errors/app-error";
-import { logger } from "@/lib/logger";
 
 /** Maps photos to DTOs with uploader names resolved in a single query. */
 export async function toPhotoDtos(photos: PhotoDoc[]) {
@@ -68,6 +68,6 @@ export async function deletePhotos(selection: Selection, actor: Actor) {
     targetId: transitioned.length === 1 ? transitioned[0]._id : null,
     meta: { count: transitioned.length, skipped },
   });
-  void processDueJobs(transitioned.length + 5).catch((error) => logger.error("Inline cleanup failed", { error }));
+  runAfterResponse("Inline cleanup", () => processDueJobs(transitioned.length + 5));
   return { deleted: transitioned.length, skipped };
 }
