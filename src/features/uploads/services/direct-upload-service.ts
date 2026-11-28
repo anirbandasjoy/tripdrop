@@ -56,7 +56,7 @@ export async function startDirectUpload(input: {
 }
 
 /** Step 2: confirm with Cloudinary what was really stored, enforce limits, then activate. */
-export async function completeDirectUpload(photoId: string, actor: Actor) {
+export async function completeDirectUpload(photoId: string, actor: Actor, reportedDurationSec: number | null = null) {
   const photo = await photosCollection().findOne({ _id: photoId, status: "PENDING", uploadedBy: actor.userId });
   if (!photo) throw notFound("Upload");
   const kind = photo.resourceType === "video" ? "video" : "image";
@@ -81,7 +81,7 @@ export async function completeDirectUpload(photoId: string, actor: Actor) {
     checksum: null,
     format: media.format,
     mimeType: media.mimeType,
-    durationSec: stored.durationSec,
+    durationSec: kind === "video" ? (stored.durationSec ?? reportedDurationSec) : null,
   });
   const [dto] = await toPhotoDtos([activated]);
   return dto;

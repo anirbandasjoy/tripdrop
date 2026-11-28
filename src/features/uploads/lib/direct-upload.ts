@@ -1,7 +1,7 @@
 "use client";
 
 import type { PhotoDto } from "@/features/photos/types/photo-dto";
-import { friendlyCloudinaryError } from "@/features/uploads/lib/cloudinary-errors";
+import { friendlyCloudinaryError, readDuration } from "@/features/uploads/lib/cloudinary-response";
 import { trackRequest, UploadRequestError } from "@/features/uploads/lib/upload-request";
 import { ApiError, apiFetch } from "@/lib/http/api-client";
 
@@ -20,7 +20,7 @@ function postChunk(
   headers: Record<string, string>,
   onProgress: (loaded: number) => void,
 ) {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<number | null>((resolve, reject) => {
     const form = new FormData();
     for (const [key, value] of Object.entries(ticket.fields)) form.append(key, value);
     form.append("file", blob, filename);
@@ -31,7 +31,7 @@ function postChunk(
     xhr.upload.onprogress = (event) => onProgress(event.loaded);
     xhr.onload = () => {
       trackRequest(id, null);
-      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(readDuration(xhr.responseText));
       const message = (() => {
         try {
           return (JSON.parse(xhr.responseText) as { error?: { message?: string } }).error?.message;
@@ -72,18 +72,22 @@ export async function uploadDirect(
     throw new UploadRequestError(error instanceof Error ? error.message : "Upload failed.", retryable);
   }
   const uploadId = crypto.randomUUID();
+  let duration: number | null = null;
   const chunked = file.size > ticket.chunkSize;
   for (let start = 0; start < file.size; start += ticket.chunkSize) {
     const end = Math.min(start + ticket.chunkSize, file.size);
     const headers: Record<string, string> = chunked
       ? { "X-Unique-Upload-Id": uploadId, "Content-Range": `bytes ${start}-${end - 1}/${file.size}` }
       : {};
-    await postChunk(id, ticket, file.slice(start, end), file.name, headers, (loaded) =>
+    duration = await postChunk(id, ticket, file.slice(start, end), file.name, headers, (loaded) =>
       onProgress(Math.min(0.99, (start + loaded) / file.size)),
     );
   }
   try {
-    return await apiFetch<PhotoDto>(`/api/uploads/direct/${ticket.photoId}/complete`, { method: "POST" });
+    return await apiFetch<PhotoDto>(`/api/uploads/direct/${ticket.photoId}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ durationSec: duration }),
+    });
   } catch (error) {
     throw new UploadRequestError(
       error instanceof Error ? error.message : "Upload could not be verified.",
